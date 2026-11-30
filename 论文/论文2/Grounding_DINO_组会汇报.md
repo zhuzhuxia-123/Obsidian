@@ -93,7 +93,21 @@ $$
 例如“cat . baseball glove .”中，baseball与glove应保持联系，两个独立类别之间则无需因拼接顺序而产生语境依赖。屏蔽的是不必要的文本内部交互，图文融合仍然保留。
 
 来源  原文公式1 第7页  第6至8页  附录算法1 第20页
+**用分段注意力掩码，保留同一个类别短语内部词之间的自注意力，同时阻断不同类别短语之间不必要的跨段注意力；文本编码器仍然输出逐词特征，不是压缩成单个句子向量**[arXiv](https://arxiv.org/html/2303.05499v4/?f_link_type=f_linkinlinenote&flow_extra=eyJkb2NfcG9zaXRpb24iOjAsImRvY19pZCI6IjEyM2UzMTAyYTA5ZjE2NWMtMDdmYjhiNWU3MzRhN2UyMSIsImlubGluZV9kaXNwbGF5X3Bvc2l0aW9uIjowfQ%3D%3D)。
 
+## 完整实现步骤
+
+1. **先做分段标记** 把拼接的提示文本切为若干独立类别片段（例如 `cat`、`baseball glove`、`a table` 各自为一组），给每个 token 打上所属片段编号。
+    - 同一段内：允许互相 attend（`baseball` 看 `glove`，维持短语内部语义）
+    - 不同段之间：注意力被屏蔽，不能互相看，避免 “cat” 和 “baseball glove” 因为拼接顺序产生虚假依赖。
+2. **构造子句注意力掩码矩阵** 输入 BERT（文本主干）自注意力时，送入自定义的 2D mask： \(M_{ij}= \begin{cases} 1 & \text{token }i,j \text{ 在同一个类别片段}\\ -\inf & \text{不在同一片段，屏蔽注意力} \end{cases}\)  
+    加到 attention logits 上，softmax 之后跨片段权重近似为 0。
+3. **走标准 Transformer 文本编码器** 还是 BERT 的前向流程、BPE 分词、位置编码；只是自注意力不再是全连通。输出依然是每个 token 对应的特征向量（per-word features），而不是合并成一个句子向量。
+4. **区分三层对比（对应图上 a/b/c）**
+    - 句子级（a）：把整段压缩成单个向量，丢失细粒度词级信息；
+    - 普通词级（b）：无分段掩码，所有 token 自由互相关，无关类别互相污染；
+    - 子句级（c）：分段掩码，短语内部连通、短语之间隔离，兼顾细粒度词特征 + 类别独立性。
+5. **边界补充：只限制文本自注意力** 这个掩码只作用在**文本编码器内部自注意力**；后续图文跨模态融合、language-guided query selection、cross-modality decoder 里的图文交互仍然正常开放，不会被这个 mask 挡住，保证图像可以匹配各个独立短语。
 ## 4  预训练数据与优化目标
 
 ### 用区域与文本对齐统一训练接口
