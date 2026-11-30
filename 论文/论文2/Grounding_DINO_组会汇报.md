@@ -93,8 +93,7 @@ $$
 例如“cat . baseball glove .”中，baseball与glove应保持联系，两个独立类别之间则无需因拼接顺序而产生语境依赖。屏蔽的是不必要的文本内部交互，图文融合仍然保留。
 
 来源  原文公式1 第7页  第6至8页  附录算法1 第20页
-**用分段注意力掩码，保留同一个类别短语内部词之间的自注意力，同时阻断不同类别短语之间不必要的跨段注意力；文本编码器仍然输出逐词特征，不是压缩成单个句子向量**[arXiv](https://arxiv.org/html/2303.05499v4/?f_link_type=f_linkinlinenote&flow_extra=eyJkb2NfcG9zaXRpb24iOjAsImRvY19pZCI6IjEyM2UzMTAyYTA5ZjE2NWMtMDdmYjhiNWU3MzRhN2UyMSIsImlubGluZV9kaXNwbGF5X3Bvc2l0aW9uIjowfQ%3D%3D)。
-
+**用分段注意力掩码，保留同一个类别短语内部词之间的自注意力，同时阻断不同类别短语之间不必要的跨段注意力；文本编码器仍然输出逐词特征，不是压缩成单个句子向量**
 ## 完整实现步骤
 
 1. **先做分段标记** 把拼接的提示文本切为若干独立类别片段（例如 `cat`、`baseball glove`、`a table` 各自为一组），给每个 token 打上所属片段编号。
